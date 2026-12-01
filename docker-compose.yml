@@ -13,11 +13,25 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./init_database.sql:/docker-entrypoint-initdb.d/init_database.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 30
       start_period: 40s
+
+  activemq:
+    image: apache/activemq-classic:5.18.3
+    container_name: booking-activemq
+    ports:
+      - "61616:61616"
+      - "8161:8161"
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: booking-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
   app:
     build: .
@@ -27,10 +41,23 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      activemq:
+        condition: service_started
+      mailhog:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      SPRING_ACTIVEMQ_BROKER_URL: tcp://activemq:61616
+      SPRING_ACTIVEMQ_USER: admin
+      SPRING_ACTIVEMQ_PASSWORD: admin
+      SPRING_MAIL_HOST: mailhog
+      SPRING_MAIL_PORT: "1025"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      APP_NOTIFICATION_RECIPIENTS: admin@hotel.com
+      APP_NOTIFICATION_FROM: booking-system@hotel.com
 
 volumes:
   postgres_data:
