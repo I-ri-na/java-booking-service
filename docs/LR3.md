@@ -10,22 +10,22 @@ Java 17, Spring Boot 3.2, Spring Web MVC, Spring Data JPA, Hibernate, PostgreSQL
 
 ## Возможности
 
-- Получение списка клиентов и информации об отдельном клиенте.
-- Создание, изменение и удаление клиентов.
-- Получение списка бронирований, отдельного бронирования и бронирований конкретного клиента.
-- Создание, изменение и удаление бронирований.
-- Обмен данными в JSON и XML, отображение XML с помощью XSL-шаблонов.
+- Получение, создание, изменение и удаление клиентов.
+- Получение, создание, изменение и удаление бронирований.
+- Просмотр бронирований выбранного клиента.
+- Поддержка JSON и XML для обмена данными.
+- Преобразование XML в HTML с помощью XSL.
 
 ## Запуск и проверка
 
-Перед запуском создать `.env` на основе `.env.example` и проверить параметры PostgreSQL. Из корневой папки репозитория выполнить:
+Создать `.env` по образцу `.env.example` и проверить параметры PostgreSQL. Из корневой папки проекта выполнить:
 
 ```powershell
 docker compose up --build -d
 docker compose ps
 ```
 
-Проверить GET-запросы:
+### REST API
 
 | Метод | Адрес | Назначение |
 | --- | --- | --- |
@@ -41,9 +41,9 @@ docker compose ps
 | PUT | `/api/bookings/{id}` | Изменить бронирование |
 | DELETE | `/api/bookings/{id}` | Удалить бронирование |
 
-Для выбора ответа используются заголовки `Accept: application/json` и `Accept: application/xml`. Для запросов с телом соответствующий формат задаётся заголовком `Content-Type`.
+Формат ответа задаётся заголовком `Accept: application/json` или `Accept: application/xml`. Для запросов с телом используется соответствующий заголовок `Content-Type`.
 
-Пример создания клиента (POST `/api/clients`, `Content-Type: application/json`):
+Пример создания клиента — `POST /api/clients`, `Content-Type: application/json`:
 
 ```json
 {
@@ -53,7 +53,7 @@ docker compose ps
 }
 ```
 
-Пример создания бронирования (POST `/api/bookings`, `Content-Type: application/json`), где `id` клиента должен существовать:
+Пример создания бронирования — `POST /api/bookings`, `Content-Type: application/json` (клиент с ID 1 должен существовать):
 
 ```json
 {
@@ -65,20 +65,17 @@ docker compose ps
 }
 ```
 
-Допустимые статусы: `created`, `confirmed`, `cancelled`, `checked_in`, `checked_out`.
+Допустимые статусы бронирования: `created`, `confirmed`, `cancelled`, `checked_in`, `checked_out`.
 
 ## Проверка через Postman
 
-Готовая коллекция: `postman/REST-JAVA.postman_collection.json`.
+Для тестирования используется коллекция `postman/REST-JAVA.postman_collection.json`.
 
-1. Импортировать коллекцию в Postman.
-2. Проверить переменную `baseUrl`: `http://localhost:8080`.
-3. Выполнить GET, затем POST и PUT для тестовых клиентов и бронирований.
-4. Проверить обе разновидности запросов: JSON и XML; также запрос XML с ответом JSON и наоборот.
-5. Выполнить DELETE тестового бронирования, затем DELETE созданного тестового клиента.
-6. Убедиться, что успешные POST возвращают `201`, PUT — `200`, DELETE — `204`, повторный GET удалённого объекта — `404`.
+Проверяются операции GET, POST, PUT и DELETE для клиентов и бронирований, входные и выходные данные в форматах JSON и XML, а также обработка ошибок.
 
-Для XML-ответа проверить заголовок `Content-Type: application/xml` и наличие инструкции `<?xml-stylesheet ...?>` в теле. XSL-шаблоны расположены в `src/main/resources/static/`.
+Ожидаемые HTTP-статусы: `200` при успешном получении и изменении, `201` при создании, `204` при удалении, `400` при некорректном запросе и `404` при обращении к отсутствующей записи.
+
+Для XML-ответов проверяются `Content-Type: application/xml`, наличие инструкции `xml-stylesheet` и отображение данных с помощью XSL. В коллекции переменная `baseUrl` должна указывать на локально запущенное приложение.
 
 ## JAX-RS и Spring REST
 
@@ -86,17 +83,8 @@ docker compose ps
 | --- | --- | --- |
 | Подход | Стандарт Jakarta RESTful Web Services | REST-контроллеры Spring MVC |
 | Аннотации маршрутов | `@Path`, `@GET`, `@POST` | `@RequestMapping`, `@GetMapping`, `@PostMapping` |
-| Реализации | Например, Jersey и RESTEasy | Spring Framework / Spring Boot |
-| Сериализация | Через подключённые провайдеры | Через `HttpMessageConverter`, в том числе Jackson |
-| Работа с существующим кодом | Нужна настройка JAX-RS-реализации | Используются уже подключённые Spring Boot и Spring Data JPA |
+| Реализации | Jersey, RESTEasy | Spring Framework / Spring Boot |
+| Сериализация | Провайдеры сериализации | `HttpMessageConverter`, в том числе Jackson |
+| Интеграция с проектом | Требуется настройка реализации JAX-RS | Используются существующие Spring Boot и Spring Data JPA |
 
-В проекте выбран Spring REST: приложение из предыдущей лабораторной использует Spring Boot и Spring Data JPA, поэтому существующие сущности, сервисы и репозитории можно применять без перехода на другой веб-фреймворк.
-
-## Основные файлы
-
-- `src/main/java/com/booking/controller/ClientRestController.java`
-- `src/main/java/com/booking/controller/BookingRestController.java`
-- `src/main/java/com/booking/config/XmlConfig.java`
-- `src/main/java/com/booking/config/XslXmlHttpMessageConverter.java`
-- `src/main/resources/static/*.xsl`
-- `postman/REST-JAVA.postman_collection.json`
+В проекте выбран Spring REST, поскольку предыдущее приложение уже использует Spring Boot и Spring Data JPA. Это позволяет повторно применять существующие сущности, сервисы и репозитории.
